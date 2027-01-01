@@ -45,6 +45,10 @@ b{font-weight:500}
 .card h3{margin:4px 0 8px;font-size:17px;font-weight:600;color:var(--fg)}
 .card p{margin:4px 0}
 a{color:var(--fg)}
+.how{width:100%;border-collapse:collapse;font-size:14px}
+.how th,.how td{border-bottom:1px solid var(--line);padding:8px 8px 8px 0;text-align:left;vertical-align:top}
+.how thead th{color:var(--muted);font-weight:400}
+.how tbody th{font-weight:600;white-space:nowrap}
 .ic{width:48px;height:48px;flex:none;background:url(sprite.webp) no-repeat}
 .more{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 16px;min-height:44px;margin:16px 0;cursor:pointer}
 h3.sub{margin:8px 0}
@@ -112,7 +116,8 @@ const I2=window.IMG2, NP=Object.entries(window.OBTAIN).map(([n,o])=>({n,o}));
 const pic2=n=>{const i=I2.i[n];if(i===undefined)return '';return `<span class="ic" aria-hidden="true" style="background-image:url(sprite2.webp);background-size:${I2.cols*48}px ${I2.rows*48}px;background-position:-${i%I2.cols*48}px -${Math.floor(i/I2.cols)*48}px"></span>`;};
 const line=(l,v)=>`<div class="row"><span>${l}</span><span>${v??'—'}</span></div>`;
 const info=n=>{const w=window.WFINFO?.[n];if(!w)return '';const [hp,sh,ar,en,sp,mr]=w.s;return '<h3 class="sub">Stats de base</h3>'+line('Santé',hp)+line('Bouclier',sh)+line('Armure',ar)+line('Énergie',en)+line('Vitesse de sprint',sp==null?null:String(sp).replace('.',','))+line('Rang de maîtrise requis',mr)+'<h3 class="sub">Pouvoirs</h3>'+(w.p?`<p><b>Passif.</b> ${esc(w.p)}</p>`:'')+w.a.map(([t,d],i)=>`<p><b>${i+1}. ${esc(t)}.</b> ${esc(d)}</p>`).join('');};
-const base=x=>`<details><summary>${pic2(x.n)}<b>${esc(x.n)}</b>${tick(x)}</summary><div class="inside"><h3 class="sub">Comment l'obtenir</h3><p>${esc(x.o.how)}</p>${info(x.n)}</div></details>`;
+const how=o=>o.r?`<table class="how"><thead><tr><th>Composant</th><th>Où</th></tr></thead><tbody>${o.r.map(([p,w,c])=>`<tr><th scope="row">${p}</th><td>${esc(w)}${c?`<br><b class="price">${esc(c)}</b>`:''}</td></tr>`).join('')}</tbody></table>${o.note?`<p class="muted">${esc(o.note)}</p>`:''}`:`<p>${esc(o.how)}</p>`;
+const base=x=>`<details><summary>${pic2(x.n)}<b>${esc(x.n)}</b>${tick(x)}</summary><div class="inside"><h3 class="sub">Comment l'obtenir</h3>${how(x.o)}${info(x.n)}</div></details>`;
 
 const MW=window.MYWF, have=x=>!!MW&&(x.o?MW.n.includes(x.n):D.warframes.includes(x)&&MW.p.includes(x.n));
 const EN={'Plan':'Blueprint','Châssis':'Chassis Blueprint','Neuroptiques':'Neuroptics Blueprint','Systèmes':'Systems Blueprint'};
