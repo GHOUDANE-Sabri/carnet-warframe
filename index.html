@@ -58,13 +58,14 @@ h3.sub{margin:8px 0}
 <div class="muted">Prix moyens en platine sur 7 jours, relevés sur warframe.market : sets et pièces le 30 décembre 2026, reliques et mods le 1er janvier 2027</div>
 </header>
 <nav aria-label="Pages">
-<a href="#warframes">Warframes</a><a href="#armes">Armes</a><a href="#reliques">Reliques</a><a href="#mods">Mods</a><a href="#compo">Compo</a>
+<a href="#warframes">Warframes</a><a href="#armes">Armes</a><a href="#reliques">Reliques</a><a href="#miennes" id="navm" hidden>Mes reliques</a><a href="#pieces" id="navp" hidden>Mes pièces</a><a href="#mods">Mods</a><a href="#compo">Compo</a>
 </nav>
 <div class="tools">
 <input id="q" type="search" placeholder="Chercher" aria-label="Chercher partout">
 <select id="mtype" aria-label="Type de mod"></select>
 <select id="mtr" aria-label="Vente entre joueurs"><option value="">Vendables ou non</option><option value="1">Vendables</option><option value="0">Non vendables</option></select>
-<select id="sort" aria-label="Trier"><option value="az">De A à Z</option><option value="high">Plus chers d'abord</option><option value="low">Moins chers d'abord</option></select>
+<select id="own" aria-label="Mes Warframes"><option value="">Toutes les Warframes</option><option value="1">Je les ai</option><option value="0">Il me manque</option></select>
+<select id="sort" aria-label="Trier"><option value="az">De A à Z</option><option value="high">Plus chers d'abord</option><option value="low">Moins chers d'abord</option><option value="duc">Plus de ducats d'abord</option></select>
 <label id="avw" class="check"><input type="checkbox" id="av"> Reliques disponibles seulement</label>
 </div>
 <main id="out" aria-live="polite"></main>
@@ -75,6 +76,10 @@ h3.sub{margin:8px 0}
 <script src="compos.js"></script>
 <script src="img2.js"></script>
 <script src="obtain.js"></script>
+<script src="wfinfo.js"></script>
+<script src="mine.js"></script>
+<script src="mineparts.js"></script>
+<script src="mywf.js"></script>
 <script>
 const D=window.DATA, $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -90,6 +95,14 @@ const byName=Object.fromEntries(RL.map(x=>[x.n,x]));
 for(const x of [...D.warframes,...D.armes])for(const p of x.parts)for(const [n,rar] of p.rel||[])byName[rname(n)]?.items.push([`${x.n} Prime · ${p.n}`,rar]);
 const relic=x=>`<details><summary><b>${esc(x.n)}</b><span class="slot">${x.o.v===false?'disponible':x.o.v?'retirée':''}</span>${plat(x.o.i)}</summary><div class="inside"><div class="row"><span>Intacte${x.o.io?' (moyenne sur 90 jours)':''}</span>${plat(x.o.i)}</div><div class="row"><span>Éclatante${x.o.ro?' (moyenne sur 90 jours)':''}</span>${plat(x.o.r)}</div>`
   +x.items.map(([n,rar])=>`<div class="row"><span>${esc(n)}</span><span class="slot">${rar}</span></div>`).join('')+'</div></details>';
+const MINE=(window.MINE||[]).map(([n,q,st])=>{const o=R[n];return {n:rname(n),q,st,o,set:st==='Radiant'?o.r:o.i,items:[]};});
+$('navm').hidden=!MINE.length;
+const mine=x=>`<details><summary><b>${esc(x.n)}${x.st?' · '+x.st:''}</b><span class="slot">× ${x.q}</span>${plat(x.set)}</summary><div class="inside"><div class="row"><span>Prix d'une relique${x.st==='Exceptionnelle'?' (prix de l\'intacte)':''}</span>${plat(x.set)}</div><div class="row"><span>Tes ${x.q} ensemble</span>${plat(x.set==null?null:Math.round(x.set*x.q*10)/10)}</div><div class="row muted">${x.o.v===false?'Disponible en mission':x.o.v?'Retirée':''}</div></div></details>`;
+const minePage=()=>{const l=avail(MINE), sum=Math.round(l.reduce((a,x)=>a+(x.set||0)*x.q,0));return `<h2>Mes reliques : ${l.reduce((a,x)=>a+x.q,0)}</h2><p class="muted">${l.length} sortes, relevées sur tes captures du 1er janvier 2027, sans les Requiem. Valeur théorique : environ ${sum} pl, si tout se vendait au prix moyen. Trie par prix pour voir les plus chères</p>`+grid(order(l),mine);};
+const MP=window.MYPARTS||{p:[],s:[]}, PARTS=MP.p.map(([n,q,pr,du])=>({n,q,set:pr,du}));
+$('navp').hidden=!PARTS.length;
+const part=x=>`<div class="card"><div class="row"><span>${esc(x.n)}${x.q>1?' × '+x.q:''}</span>${plat(x.set)}</div><div class="row muted"><span>${x.du==null?'Pas de ducats':x.du+' ducats'+(x.q>1?' chacune':'')}</span></div></div>`;
+const partsPage=()=>`<h2>Mes pièces Prime : ${PARTS.reduce((a,x)=>a+x.q,0)}</h2><p class="muted">${PARTS.length} sortes, relevées sur tes captures du 1er janvier 2027. Valeur théorique : environ ${Math.round(PARTS.reduce((a,x)=>a+(x.set||0)*x.q,0))} pl au prix moyen, à l'unité. Chez Baro Ki'Teer, le tout vaut ${PARTS.reduce((a,x)=>a+(x.du||0)*x.q,0)} ducats</p>`+(MP.s.length?`<p class="good">Set complet, à vendre ou à construire : ${MP.s.map(([n,pr])=>esc(n)+' ('+fmt(pr)+' pl)').join(', ')}</p>`:'')+grid($('sort').value==='duc'?[...PARTS].sort((a,b)=>(b.du??-1)-(a.du??-1)||(a.set??1e9)-(b.set??1e9)):order(PARTS),part);
 const avail=list=>$('av').checked?list.filter(x=>x.o.v===false):list;
 
 const I=window.IMG;
@@ -97,13 +110,21 @@ const pic=n=>{const i=I.i[n];if(i===undefined)return '';return `<span class="ic"
 
 const I2=window.IMG2, NP=Object.entries(window.OBTAIN).map(([n,o])=>({n,o}));
 const pic2=n=>{const i=I2.i[n];if(i===undefined)return '';return `<span class="ic" aria-hidden="true" style="background-image:url(sprite2.webp);background-size:${I2.cols*48}px ${I2.rows*48}px;background-position:-${i%I2.cols*48}px -${Math.floor(i/I2.cols)*48}px"></span>`;};
-const base=x=>`<details><summary>${pic2(x.n)}<b>${esc(x.n)}</b></summary><div class="inside"><p>${esc(x.o.how)}</p>${/^https:\/\/wiki\.warframe\.com\//.test(x.o.url||'')?`<p class="muted"><a href="${esc(x.o.url)}">Page du wiki</a></p>`:''}</div></details>`;
+const line=(l,v)=>`<div class="row"><span>${l}</span><span>${v??'—'}</span></div>`;
+const info=n=>{const w=window.WFINFO?.[n];if(!w)return '';const [hp,sh,ar,en,sp,mr]=w.s;return '<h3 class="sub">Stats de base</h3>'+line('Santé',hp)+line('Bouclier',sh)+line('Armure',ar)+line('Énergie',en)+line('Vitesse de sprint',sp==null?null:String(sp).replace('.',','))+line('Rang de maîtrise requis',mr)+'<h3 class="sub">Pouvoirs</h3>'+(w.p?`<p><b>Passif.</b> ${esc(w.p)}</p>`:'')+w.a.map(([t,d],i)=>`<p><b>${i+1}. ${esc(t)}.</b> ${esc(d)}</p>`).join('');};
+const base=x=>`<details><summary>${pic2(x.n)}<b>${esc(x.n)}</b>${tick(x)}</summary><div class="inside"><h3 class="sub">Comment l'obtenir</h3><p>${esc(x.o.how)}</p>${info(x.n)}</div></details>`;
+
+const MW=window.MYWF, have=x=>!!MW&&(x.o?MW.n.includes(x.n):D.warframes.includes(x)&&MW.p.includes(x.n));
+const EN={'Plan':'Blueprint','Châssis':'Chassis Blueprint','Neuroptiques':'Neuroptics Blueprint','Systèmes':'Systems Blueprint'};
+const owned=x=>x.parts.filter(p=>(window.MYPARTS?.p||[]).some(m=>m[0]===x.n+' Prime '+(EN[p.n]||p.n))).length;
+const tick=x=>{if(have(x))return '<span class="good">✓ Je l\'ai</span>';if(!MW||x.o||!D.warframes.includes(x))return '';const k=owned(x);return k?`<span class="slot">${k===x.parts.length?'à construire':k+'/'+x.parts.length+' pièces'}</span>`:'';};
+const ownF=l=>{const v=$('own').value;return !MW||v===''?l:l.filter(x=>have(x)===(v==='1'));};
 
 function item(x){
   const total=x.parts.reduce((s,p)=>s+p.q*p.p,0), diff=x.set-total;
   const note=diff>0.05?`<p class="good">Acheter les pièces : ${fmt(diff)} pl de moins que le set</p>`
     :diff<-0.05?`<p class="muted">Le set coûte ${fmt(-diff)} pl de moins que les pièces</p>`:'';
-  return `<details><summary>${pic(x.n+' Prime')}<b>${esc(x.n)} Prime</b>${plat(x.set)}</summary><div class="inside">`
+  return `<details><summary>${pic(x.n+' Prime')}<b>${esc(x.n)} Prime</b>${tick(x)}${plat(x.set)}</summary><div class="inside">`
     +x.parts.map(p=>`<div class="row"><span>${esc(p.n)}${p.q>1?` × ${p.q}`:''}</span>${plat(p.q*p.p)}</div>${relics(p)}`).join('')
     +`<div class="row"><b>Total des pièces</b>${plat(total)}</div>${note}</div></details>`;
 }
@@ -138,8 +159,10 @@ const fold=(title,html)=>`<details><summary>${title==='Kuva Bramma'?pic(title):p
 const pct=v=>fmt(v*100)+' %';
 
 const pages={
-  warframes:()=>`<h2>${D.warframes.length} Warframes Prime</h2>`+grid(order(D.warframes),item)+`<h2>${NP.length} Warframes non Prime</h2><p class="muted">En général elles ne s\'échangent pas entre joueurs : il faut les obtenir toi-même. Infos tirées du wiki officiel</p>`+grid(NP,base),
+  warframes:()=>(MW?`<p class="good">Tu as ${MW.p.length} Warframes Prime sur ${D.warframes.length}, et ${MW.n.length} non Prime</p>`:'')+`<h2>${D.warframes.length} Warframes Prime</h2>`+grid(order(ownF(D.warframes)),item)+`<h2>${NP.length} Warframes non Prime</h2><p class="muted">En général elles ne s\'échangent pas entre joueurs : il faut les obtenir toi-même. Obtention tirée du wiki officiel</p>`+grid(ownF(NP),base),
   armes:()=>`<h2>${D.armes.length} armes Prime</h2>`+grid(order(D.armes),item),
+  miennes:minePage,
+  pieces:partsPage,
   reliques:()=>{const l=avail(RL);return `<h2>${l.length} reliques</h2><p class="muted">Une relique retirée ne tombe plus en mission, il faut l\'acheter ou l\'échanger</p>`+grid(order(l),relic);},
   mods:()=>{const l=modList(MODS);return `<h2>${l.n} mods</h2>`+l.html;},
   compo:()=>'<h2>Compos recherchées</h2>'+fold('Mirage',mirage())+fold('Kuva Bramma',bramma())
@@ -167,14 +190,17 @@ function render(){
   document.querySelectorAll('nav a').forEach(a=>a.removeAttribute('aria-current'));
   if(!q)document.querySelector(`nav a[href="#${page}"]`).setAttribute('aria-current','page');
   $('out').innerHTML=q?search(q):pages[page]();
-  $('sort').hidden=!q&&!['warframes','armes','reliques','mods'].includes(page);
-  $('avw').hidden=!q&&page!=='reliques';
+  $('sort').hidden=!q&&!['warframes','armes','reliques','mods','miennes','pieces'].includes(page);
+  const du=$('sort').querySelector('[value=duc]');du.hidden=du.disabled=page!=='pieces';if(page!=='pieces'&&$('sort').value==='duc')$('sort').value='az';
+  $('own').hidden=!MW||!!q||page!=='warframes';
+  $('avw').hidden=!q&&page!=='reliques'&&page!=='miennes';
   $('mtype').hidden=$('mtr').hidden=!q&&page!=='mods';
 }
 $('q').addEventListener('input',()=>{shown=60;render();});
 for(const i of ['mtype','mtr'])$(i).addEventListener('change',()=>{shown=60;render();});
 $('out').addEventListener('click',e=>{if(e.target.id==='more'){shown+=60;const y=scrollY;render();scrollTo(0,y);}});
 $('sort').addEventListener('change',render);
+$('own').addEventListener('change',render);
 $('av').addEventListener('change',render);
 addEventListener('hashchange',()=>{$('q').value='';render();});
 document.querySelector('nav').addEventListener('click',()=>{$('q').value='';setTimeout(render);});
