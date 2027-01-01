@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carnet Warframe</title>
+<meta name="claude:search" content="Carnet de référence Warframe en français sur fond sombre. On cherche les prix en platine des Warframes et armes Prime et de leurs pièces, les reliques qui donnent chaque pièce et leur prix, les mods de puissance, et des compos pour chaque Warframe et arme Prime, comment obtenir les Warframes non Prime.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Russo+One&display=swap">
+<style>
+:root{--bg:#121314;--card:#1b1d1f;--line:#2e3134;--fg:#eceae4;--muted:#a4a29c;--gold:#e8c170;--good:#6fd3a0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "Chakra Petch",system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+h1{font:400 28px/1.2 "Russo One",system-ui,sans-serif;color:var(--fg);margin:8px 0 0}
+h2{font:400 19px/1.3 "Russo One",system-ui,sans-serif;margin:24px 0 12px}
+.muted{color:var(--muted);font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+nav a{padding:8px 16px;min-height:44px;border:1px solid var(--line);border-radius:8px;color:var(--fg);text-decoration:none}
+nav a[aria-current=page]{background:var(--gold);border-color:var(--gold);color:#17130a;font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+input,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px}
+input[type=search]{flex:1 1 220px;min-width:0}
+.check{display:flex;align-items:center;gap:8px;min-height:44px}
+.check input{min-height:0;width:20px;height:20px;accent-color:var(--gold)}
+.rel{font-size:13px;color:var(--muted);padding-bottom:8px}
+.rel span{display:inline-block;margin-right:12px}
+.rel .on{color:var(--fg)}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;align-items:start}
+.card,details{background:var(--card);border:1px solid var(--line);border-radius:10px;min-width:0}
+.card{padding:16px}
+summary{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 16px;cursor:pointer;min-height:52px;font-weight:400;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";color:var(--muted)}
+details[open] summary::before{content:"▾"}
+summary b{flex:1;font-weight:500}
+b{font-weight:500}
+.price{color:var(--gold);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.inside{padding:0 16px 12px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.good{color:var(--good)}
+.slot{font-size:13px;color:var(--muted)}
+.card h3{margin:4px 0 8px;font-size:17px;font-weight:600;color:var(--fg)}
+.card p{margin:4px 0}
+a{color:var(--fg)}
+.ic{width:48px;height:48px;flex:none;background:url(sprite.webp) no-repeat}
+.more{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 16px;min-height:44px;margin:16px 0;cursor:pointer}
+h3.sub{margin:8px 0}
+.pol{display:inline-block;min-width:24px;padding:0 4px;margin-right:8px;border:1px solid var(--line);border-radius:4px;text-align:center;color:var(--fg)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Carnet Warframe</h1>
+<div class="muted">Prix moyens en platine sur 7 jours, relevés sur warframe.market : sets et pièces le 30 décembre 2026, reliques et mods le 1er janvier 2027</div>
+</header>
+<nav aria-label="Pages">
+<a href="#warframes">Warframes</a><a href="#armes">Armes</a><a href="#reliques">Reliques</a><a href="#mods">Mods</a><a href="#compo">Compo</a>
+</nav>
+<div class="tools">
+<input id="q" type="search" placeholder="Chercher" aria-label="Chercher partout">
+<select id="mtype" aria-label="Type de mod"></select>
+<select id="mtr" aria-label="Vente entre joueurs"><option value="">Vendables ou non</option><option value="1">Vendables</option><option value="0">Non vendables</option></select>
+<select id="sort" aria-label="Trier"><option value="az">De A à Z</option><option value="high">Plus chers d'abord</option><option value="low">Moins chers d'abord</option></select>
+<label id="avw" class="check"><input type="checkbox" id="av"> Reliques disponibles seulement</label>
+</div>
+<main id="out" aria-live="polite"></main>
+</div>
+<script src="data.js"></script>
+<script src="img.js"></script>
+<script src="mods.js"></script>
+<script src="compos.js"></script>
+<script src="img2.js"></script>
+<script src="obtain.js"></script>
+<script>
+const D=window.DATA, $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const fmt=v=>typeof v==='number'?v.toLocaleString('fr-FR',{maximumFractionDigits:1}):'—';
+const plat=v=>`<span class="price">${fmt(v)} pl</span>`;
+
+const R=D.relics||{};
+const rname=n=>n.replace('Meso','Méso').replace('Neo','Néo');
+const relics=p=>`<div class="rel">${(p.rel||[]).map(([n,rar])=>`<span class="${R[n]&&R[n].v===false?'on':''}">${esc(rname(n))} (${rar.toLowerCase()})${R[n]&&R[n].v?' · retirée':''}</span>`).join('')||'Aucune relique connue'}</div>`;
+const RL=Object.entries(R).map(([n,o])=>({n:rname(n),set:o.i,o,items:[]}));
+const byName=Object.fromEntries(RL.map(x=>[x.n,x]));
+for(const x of [...D.warframes,...D.armes])for(const p of x.parts)for(const [n,rar] of p.rel||[])byName[rname(n)]?.items.push([`${x.n} Prime · ${p.n}`,rar]);
+const relic=x=>`<details><summary><b>${esc(x.n)}</b><span class="slot">${x.o.v===false?'disponible':x.o.v?'retirée':''}</span>${plat(x.o.i)}</summary><div class="inside"><div class="row"><span>Intacte${x.o.io?' (moyenne sur 90 jours)':''}</span>${plat(x.o.i)}</div><div class="row"><span>Éclatante${x.o.ro?' (moyenne sur 90 jours)':''}</span>${plat(x.o.r)}</div>`
+  +x.items.map(([n,rar])=>`<div class="row"><span>${esc(n)}</span><span class="slot">${rar}</span></div>`).join('')+'</div></details>';
+const avail=list=>$('av').checked?list.filter(x=>x.o.v===false):list;
+
+const I=window.IMG;
+const pic=n=>{const i=I.i[n];if(i===undefined)return '';return `<span class="ic" aria-hidden="true" style="background-size:${I.cols*48}px ${I.rows*48}px;background-position:-${i%I.cols*48}px -${Math.floor(i/I.cols)*48}px"></span>`;};
+
+const I2=window.IMG2, NP=Object.entries(window.OBTAIN).map(([n,o])=>({n,o}));
+const pic2=n=>{const i=I2.i[n];if(i===undefined)return '';return `<span class="ic" aria-hidden="true" style="background-image:url(sprite2.webp);background-size:${I2.cols*48}px ${I2.rows*48}px;background-position:-${i%I2.cols*48}px -${Math.floor(i/I2.cols)*48}px"></span>`;};
+const base=x=>`<details><summary>${pic2(x.n)}<b>${esc(x.n)}</b></summary><div class="inside"><p>${esc(x.o.how)}</p>${/^https:\/\/wiki\.warframe\.com\//.test(x.o.url||'')?`<p class="muted"><a href="${esc(x.o.url)}">Page du wiki</a></p>`:''}</div></details>`;
+
+function item(x){
+  const total=x.parts.reduce((s,p)=>s+p.q*p.p,0), diff=x.set-total;
+  const note=diff>0.05?`<p class="good">Acheter les pièces : ${fmt(diff)} pl de moins que le set</p>`
+    :diff<-0.05?`<p class="muted">Le set coûte ${fmt(-diff)} pl de moins que les pièces</p>`:'';
+  return `<details><summary>${pic(x.n+' Prime')}<b>${esc(x.n)} Prime</b>${plat(x.set)}</summary><div class="inside">`
+    +x.parts.map(p=>`<div class="row"><span>${esc(p.n)}${p.q>1?` × ${p.q}`:''}</span>${plat(p.q*p.p)}</div>${relics(p)}`).join('')
+    +`<div class="row"><b>Total des pièces</b>${plat(total)}</div>${note}</div></details>`;
+}
+const badge=p=>{const m=String(p).match(/^(.*?)\s*\((.*)\)$/), name=m?m[1]:p, sym=m?m[2]:p==='Umbra'?'U':p;return `<span class="pol" aria-hidden="true">${esc(sym)}</span>${name==='—'?'Sans polarité':'Polarité '+esc(name)}`;};
+const slot=([s,n,pol,eff,how])=>`<div class="card"><div class="slot">${typeof s==='number'?'Emplacement '+s:esc(s)}</div><h3>${esc(n)}</h3><p>${esc(eff)}</p><p class="muted">${badge(pol)}</p><p class="muted">Où : ${esc(how)}</p></div>`;
+const grid=(list,f)=>`<div class="grid">${list.map(f).join('')}</div>`;
+const order=list=>[...list].sort((a,b)=>$('sort').value==='high'?(b.set??-1)-(a.set??-1):$('sort').value==='low'?(a.set??1e9)-(b.set??1e9):a.n.localeCompare(b.n,'fr',{numeric:true}));
+const HOW=Object.fromEntries(D.mods.map(m=>[m[0],m[2]]));
+const loc=d=>d.map(([l,c])=>`<div class="row"><span>${esc(l)}</span><span class="slot">${fmt(c)} %</span></div>`).join('');
+const mod=m=>`<div class="card"><div class="slot">${esc(m.t)}${m.pol?' · '+esc(m.pol):''}</div><h3>${esc(m.n)}</h3>${m.n!==m.en?`<div class="slot">${esc(m.en)}</div>`:''}<p>${esc(m.e)}</p>`
+  +(m.tr?`<p class="good">Vendable aux joueurs</p>`+(m.p0==null&&m.pm==null?'<p class="muted">Aucune vente récente, pas de prix</p>':`<p>Rang 0 : ${plat(m.p0)} · Rang max : ${plat(m.pm)}</p>`)+(m.ab?'<p class="muted">Un prix anormal (ventes suspectes) a été retiré</p>':''):'<p class="muted">Non vendable aux joueurs</p>')
+  +(HOW[m.n]?`<p class="muted">${esc(HOW[m.n])}</p>`:'')
+  +(m.d.length?`<p class="muted">Où il tombe (chance) :</p>${loc(m.d)}${m.nd>m.d.length?`<p class="muted">et ${m.nd-m.d.length} autres endroits</p>`:''}`:(HOW[m.n]?'':'<p class="muted">Aucun butin connu : boutique, quête ou événement</p>'))+'</div>';
+let shown=60;
+function modList(list){
+  const t=$('mtype').value, tr=$('mtr').value, so=$('sort').value, price=m=>m.pm??m.p0;
+  let l=list.filter(m=>(!t||m.t===t)&&(tr===''||m.tr===(tr==='1')));
+  if(so!=='az')l=[...l].sort((a,b)=>so==='high'?(price(b)??-1)-(price(a)??-1):(price(a)??1e9)-(price(b)??1e9));
+  return {n:l.length,html:grid(l.slice(0,shown),mod)+(l.length>shown?`<button class="more" id="more">Voir plus (${l.length-shown} restants)</button>`:'')};
+}
+$('mtype').innerHTML='<option value="">Tous les types</option>'+[...new Set(MODS.map(m=>m.t))].sort((a,b)=>a.localeCompare(b,'fr')).map(t=>`<option>${esc(t)}</option>`).join('');
+const NOTE={Lavos:'Lavos n\'utilise pas d\'énergie : remplace Rationalisation et le mod de réserve d\'énergie',Hildryn:'Hildryn utilise ses boucliers : remplace les mods de santé par des mods de bouclier'};
+const build=(x,key,extra)=>{const b=COMPOS.t[key];return `<details><summary>${pic(x.n+' Prime')}<b>${esc(x.n)} Prime</b><span class="slot">${esc(b.l)}</span></summary><div class="inside">`
+  +(extra?`<div class="row muted">${esc(extra)}</div>`:'')+b.m.map(([s,n])=>`<div class="row"><span class="slot">${typeof s==='number'?'Emplacement '+s:s}</span><span>${esc(n)}</span></div>`).join('')+'</div></details>';};
+const wfBuild=x=>build(x,COMPOS.wf[x.n],NOTE[x.n]);
+const wpBuild=x=>build(x,COMPOS.wp[x.n],`Critique ${COMPOS.st[x.n][0]} % · statut ${COMPOS.st[x.n][1]} %`);
+const mirage=()=>'<h3 class="sub">Mirage, compo recherchée</h3><p class="muted">Pour taper fort avec les armes. Avec Étroit d\'Esprit, les 15 m d\'Éclipse Totale tombent à environ 5 m</p>'+grid(D.mirage,slot)
+  +grid(D.stats,([n,full,beg])=>`<div class="card"><h3>${esc(n)}</h3><div class="row"><span>Compo complète</span><span class="price">${pct(full)}</span></div><div class="row"><span>Débutant</span><span class="price">${pct(beg)}</span></div></div>`);
+const bramma=()=>'<h3 class="sub">Bramma Kuva, compo recherchée</h3><p class="muted">Viral et saignement, pour un bonus Kuva Toxine (47,9 %). Les explosions peuvent te faire chanceler si tu tires près de toi</p>'+grid(D.bramma,slot);
+const fold=(title,html)=>`<details><summary>${title==='Kuva Bramma'?pic(title):pic(title+' Prime')}<b>${esc(title)}</b><span class="slot">recherchée</span></summary><div class="inside">${html}</div></details>`;
+
+const pct=v=>fmt(v*100)+' %';
+
+const pages={
+  warframes:()=>`<h2>${D.warframes.length} Warframes Prime</h2>`+grid(order(D.warframes),item)+`<h2>${NP.length} Warframes non Prime</h2><p class="muted">En général elles ne s\'échangent pas entre joueurs : il faut les obtenir toi-même. Infos tirées du wiki officiel</p>`+grid(NP,base),
+  armes:()=>`<h2>${D.armes.length} armes Prime</h2>`+grid(order(D.armes),item),
+  reliques:()=>{const l=avail(RL);return `<h2>${l.length} reliques</h2><p class="muted">Une relique retirée ne tombe plus en mission, il faut l\'acheter ou l\'échanger</p>`+grid(order(l),relic);},
+  mods:()=>{const l=modList(MODS);return `<h2>${l.n} mods</h2>`+l.html;},
+  compo:()=>'<h2>Compos recherchées</h2>'+fold('Mirage',mirage())+fold('Kuva Bramma',bramma())
+    +'<h2>Warframes</h2><p class="muted">Base générale selon le type, pas une compo idéale étudiée pour chacune</p>'+grid(order(D.warframes),wfBuild)
+    +'<h2>Armes</h2><p class="muted">Base générale selon le type et les statistiques de l\'arme. Pour la mêlée, ajoute la posture de ton arme</p>'+grid(order(D.armes),wpBuild)
+};
+
+const byNameText=x=>x.items.map(i=>i[0].replace(' · ',' ')).join(' | ');
+function search(q){
+  const hit=s=>norm(s).includes(q), parts=[];
+  const add=(title,list,f)=>{if(list.length)parts.push(`<h2>${title}</h2>`+grid(list,f));};
+  add('Warframes',order(D.warframes.filter(x=>hit(x.n+' prime'))),item);
+  add('Warframes non Prime',NP.filter(x=>hit(x.n)),base);
+  add('Armes',order(D.armes.filter(x=>hit(x.n+' prime'))),item);
+  add('Reliques',order(avail(RL.filter(x=>hit(x.n)||hit(byNameText(x))))),relic);
+  const m=modList(MODS.filter(m=>hit(m.n)||hit(m.en)));if(m.n)parts.push(`<h2>${m.n} mods</h2>`+m.html);
+  if(hit('mirage'))parts.push('<h2>Compo Mirage</h2>'+fold('Mirage',mirage()));
+  if(hit('kuva bramma'))parts.push('<h2>Compo Bramma Kuva</h2>'+fold('Kuva Bramma',bramma()));
+  add('Compos Warframes',D.warframes.filter(x=>hit(x.n+' prime')),wfBuild);
+  add('Compos armes',D.armes.filter(x=>hit(x.n+' prime')),wpBuild);
+  return parts.join('')||'<h2>Rien trouvé</h2><p class="muted">Essaie un nom plus court</p>';
+}
+function render(){
+  const q=norm($('q').value.trim()), h=location.hash.slice(1), page=pages[h]?h:'warframes';
+  document.querySelectorAll('nav a').forEach(a=>a.removeAttribute('aria-current'));
+  if(!q)document.querySelector(`nav a[href="#${page}"]`).setAttribute('aria-current','page');
+  $('out').innerHTML=q?search(q):pages[page]();
+  $('sort').hidden=!q&&!['warframes','armes','reliques','mods'].includes(page);
+  $('avw').hidden=!q&&page!=='reliques';
+  $('mtype').hidden=$('mtr').hidden=!q&&page!=='mods';
+}
+$('q').addEventListener('input',()=>{shown=60;render();});
+for(const i of ['mtype','mtr'])$(i).addEventListener('change',()=>{shown=60;render();});
+$('out').addEventListener('click',e=>{if(e.target.id==='more'){shown+=60;const y=scrollY;render();scrollTo(0,y);}});
+$('sort').addEventListener('change',render);
+$('av').addEventListener('change',render);
+addEventListener('hashchange',()=>{$('q').value='';render();});
+document.querySelector('nav').addEventListener('click',()=>{$('q').value='';setTimeout(render);});
+render();
+</script>
+</body>
+</html>
